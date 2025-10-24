@@ -1,0 +1,22 @@
+{
+  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
+  "/api/codigos-postales/route": "app/api/codigos-postales/route.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/login/page": "app/login/page.js",
+  "/register/page": "app/register/page.js",
+  "/page": "app/page.js",
+  "/dashboard/caja/clientes/page": "app/dashboard/caja/clientes/page.js",
+  "/dashboard/configuracion/permisos/page": "app/dashboard/configuracion/permisos/page.js",
+  "/dashboard/configuracion/page": "app/dashboard/configuracion/page.js",
+  "/dashboard/compras/page": "app/dashboard/compras/page.js",
+  "/dashboard/caja/ventas/page": "app/dashboard/caja/ventas/page.js",
+  "/dashboard/compras/proveedores/page": "app/dashboard/compras/proveedores/page.js",
+  "/dashboard/configuracion/usuarios/page": "app/dashboard/configuracion/usuarios/page.js",
+  "/dashboard/inventario/categorias/page": "app/dashboard/inventario/categorias/page.js",
+  "/dashboard/personas/listado/page": "app/dashboard/personas/listado/page.js",
+  "/dashboard/inventario/productos/page": "app/dashboard/inventario/productos/page.js",
+  "/dashboard/page": "app/dashboard/page.js",
+  "/dashboard/personas/registro/page": "app/dashboard/personas/registro/page.js",
+  "/dashboard/promociones/page": "app/dashboard/promociones/page.js",
+  "/dashboard/reportes/page": "app/dashboard/reportes/page.js"
+}
