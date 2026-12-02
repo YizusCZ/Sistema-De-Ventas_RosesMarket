@@ -539,14 +539,12 @@ include_once 'layout_header.php';
             <div class="card">
                 <div class="card-header">
                     <h3 class="card-title">Listado de Usuarios del Sistema</h3>
-                    <div class="card-tools d-flex align-items-center">
-                        <form method="GET" action="usuarios.php" class="input-group input-group-sm me-3" style="width: 250px;">
-                            <input type="text" name="buscar" class="form-control float-right" placeholder="Buscar usuario..." value="<?php echo htmlspecialchars($terminoBusqueda); ?>">
-                            <div class="input-group-append">
-                                <button type="submit" class="btn btn-default"><i class="bi bi-search"></i></button>
-                            </div>
+                    <div class="card-tools d-flex flex-wrap align-items-center gap-2">
+                        <form method="GET" action="usuarios.php" class="input-group input-group-sm" style="max-width: 260px; flex: 1 1 200px;">
+                            <input type="text" name="buscar" class="form-control" placeholder="Buscar usuario..." value="<?php echo htmlspecialchars($terminoBusqueda); ?>">
+                            <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-search"></i></button>
                         </form>
-                        <div class="btn-group me-2">
+                        <div class="btn-group">
                             <button type="button" class="btn btn-sm btn-outline-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                                 <i class="bi bi-file-earmark-arrow-down"></i> Exportar
                             </button>
@@ -555,13 +553,13 @@ include_once 'layout_header.php';
                                 <li><a class="dropdown-item" href="usuarios.php?export=pdf&buscar=<?php echo urlencode($terminoBusqueda); ?>"><i class="bi bi-filetype-pdf"></i> PDF</a></li>
                             </ul>
                         </div>
-                        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalUsuario" id="btnAbrirModalAgregarUsuario">
+                        <button type="button" class="btn btn-primary btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#modalUsuario" id="btnAbrirModalAgregarUsuario">
                             <i class="bi bi-person-plus-fill"></i> Agregar Usuario
                         </button>
                     </div>
                 </div>
                 <div class="card-body table-responsive p-0" style="max-height: 600px; overflow-y: auto;">
-                    <table id="tablaUsuarios" class="table table-hover table-striped table-head-fixed text-nowrap">
+                    <table id="tablaUsuarios" class="table table-hover table-striped table-head-fixed">
                         <thead>
                             <tr>
                                 <th class="text-center" style="width: 5%;">ID</th>

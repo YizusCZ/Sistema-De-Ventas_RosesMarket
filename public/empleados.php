@@ -377,6 +377,8 @@ if (isset($conn) && $conn) {
         if ($listaPersonas === false) $listaPersonas = [];
 
         $sqlEmpleados = "SELECT e.idEmpleado, e.idPersona, p.Nombres, p.Paterno, p.Materno, p.RFC,
+                                p.CURP, p.Email, p.Telefono, p.Direccion, p.FechaNacimiento, p.Genero,
+                                dbo.f_detalleCP(p.idCP) AS DetalleCP,
                                 e.FechaContratacion, e.Sueldo, e.Estado AS EstadoEmpleado, e.PorcentajeDescuento
                          FROM Empleados e
                          JOIN Personas p ON e.idPersona = p.idPersona";
@@ -444,14 +446,12 @@ include_once 'layout_header.php';
 <div class="card">
     <div class="card-header">
         <h3 class="card-title">Listado de Empleados</h3>
-        <div class="card-tools d-flex align-items-center">
-            <form method="GET" action="empleados.php" class="input-group input-group-sm me-3" style="width: 250px;">
-                <input type="text" name="buscar" class="form-control float-right" placeholder="Buscar empleado..." value="<?php echo htmlspecialchars($terminoBusqueda); ?>">
-                <div class="input-group-append">
-                    <button type="submit" class="btn btn-default"><i class="bi bi-search"></i></button>
-                </div>
+        <div class="card-tools d-flex flex-wrap align-items-center gap-2">
+            <form method="GET" action="empleados.php" class="input-group input-group-sm" style="max-width: 260px; flex: 1 1 200px;">
+                <input type="text" name="buscar" class="form-control" placeholder="Buscar empleado..." value="<?php echo htmlspecialchars($terminoBusqueda); ?>">
+                <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-search"></i></button>
             </form>
-            <div class="btn-group me-2">
+            <div class="btn-group">
                 <button type="button" class="btn btn-sm btn-outline-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="bi bi-file-earmark-arrow-down"></i> Exportar
                 </button>
@@ -460,13 +460,13 @@ include_once 'layout_header.php';
                     <li><a class="dropdown-item" href="empleados.php?export=pdf&current_search=<?php echo urlencode($terminoBusqueda); ?>"><i class="bi bi-filetype-pdf"></i> PDF</a></li>
                 </ul>
             </div>
-            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalEmpleado" id="btnAbrirModalAgregarEmpleado">
+            <button type="button" class="btn btn-primary btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#modalEmpleado" id="btnAbrirModalAgregarEmpleado">
                 <i class="bi bi-plus-lg"></i> Agregar Empleado
             </button>
         </div>
     </div>
     <div class="card-body table-responsive p-0" style="max-height: 600px;">
-        <table id="tablaEmpleados" class="table table-hover table-striped table-head-fixed text-nowrap">
+        <table id="tablaEmpleados" class="table table-hover table-striped table-head-fixed">
             <thead>
                 <tr>
                     <th class="text-center" style="width: 5%;">ID</th>
@@ -496,6 +496,26 @@ include_once 'layout_header.php';
                                 ?>
                             </td>
                             <td class="text-center">
+                                <button class="btn btn-outline-secondary btn-sm btnVerEmpleado"
+                                        title="Ver Detalles"
+                                        data-id="<?php echo htmlspecialchars($emp['idEmpleado']); ?>"
+                                        data-nombre="<?php echo htmlspecialchars(trim($emp['Nombres'] . ' ' . $emp['Paterno'] . ' ' . $emp['Materno'])); ?>"
+                                        data-curp="<?php echo htmlspecialchars($emp['CURP'] ?? 'N/D'); ?>"
+                                        data-rfc="<?php echo htmlspecialchars($emp['RFC'] ?? 'N/D'); ?>"
+                                        data-email="<?php echo htmlspecialchars($emp['Email'] ?? 'N/D'); ?>"
+                                        data-telefono="<?php echo htmlspecialchars($emp['Telefono'] ?? 'N/D'); ?>"
+                                        data-direccion="<?php echo htmlspecialchars($emp['Direccion'] ?? 'N/D'); ?>"
+                                        data-detallecp="<?php echo htmlspecialchars($emp['DetalleCP'] ?? 'N/D'); ?>"
+                                        data-nacimiento="<?php echo !empty($emp['FechaNacimiento']) ? htmlspecialchars(date('d/m/Y', strtotime($emp['FechaNacimiento']))) : 'N/D'; ?>"
+                                        data-genero="<?php echo ($emp['Genero'] === 'M') ? 'Masculino' : (($emp['Genero'] === 'F') ? 'Femenino' : 'N/D'); ?>"
+                                        data-contratacion="<?php echo htmlspecialchars(date('d/m/Y', strtotime($emp['FechaContratacion']))); ?>"
+                                        data-sueldo="$<?php echo htmlspecialchars(number_format((float)$emp['Sueldo'], 2)); ?>"
+                                        data-descuento="<?php echo htmlspecialchars(number_format((float)($emp['PorcentajeDescuento'] ?? 0), 2)); ?>%"
+                                        data-estado="<?php echo htmlspecialchars($emp['EstadoEmpleado']); ?>"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#modalDetalleEmpleado">
+                                    <i class="bi bi-eye"></i>
+                                </button>
                                 <button class="btn btn-info btn-sm btnEditarEmpleado"
                                         title="Editar Empleado"
                                         data-id="<?php echo htmlspecialchars($emp['idEmpleado']); ?>"
@@ -583,6 +603,53 @@ include_once 'layout_header.php';
     </div>
 </div>
 
+<!-- Modal Detalle Empleado -->
+<div class="modal fade" id="modalDetalleEmpleado" tabindex="-1" aria-labelledby="modalDetalleEmpleadoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalDetalleEmpleadoLabel"><i class="bi bi-person-badge me-2"></i>Detalles del Empleado</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center pb-3 mb-3 border-bottom gap-2">
+                    <div>
+                        <h5 class="mb-1 fw-bold" id="detEmpNombre">—</h5>
+                        <small class="text-muted">ID Empleado: <span id="detEmpId">—</span></small>
+                    </div>
+                    <span class="badge" id="detEmpEstadoBadge">—</span>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <h6 class="text-uppercase text-muted small fw-bold mb-2">Información Personal y Contacto</h6>
+                        <dl class="row mb-0 small">
+                            <dt class="col-5 text-muted">CURP</dt><dd class="col-7" id="detEmpCurp">—</dd>
+                            <dt class="col-5 text-muted">RFC</dt><dd class="col-7" id="detEmpRfc">—</dd>
+                            <dt class="col-5 text-muted">Nacimiento</dt><dd class="col-7" id="detEmpNacimiento">—</dd>
+                            <dt class="col-5 text-muted">Género</dt><dd class="col-7" id="detEmpGenero">—</dd>
+                            <dt class="col-5 text-muted">Teléfono</dt><dd class="col-7" id="detEmpTelefono">—</dd>
+                            <dt class="col-5 text-muted">Email</dt><dd class="col-7" id="detEmpEmail">—</dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-uppercase text-muted small fw-bold mb-2">Información Laboral y Domicilio</h6>
+                        <dl class="row mb-0 small">
+                            <dt class="col-5 text-muted">Contratación</dt><dd class="col-7" id="detEmpContratacion">—</dd>
+                            <dt class="col-5 text-muted">Sueldo</dt><dd class="col-7 fw-semibold" id="detEmpSueldo">—</dd>
+                            <dt class="col-5 text-muted">Desc. Empleado</dt><dd class="col-7" id="detEmpDescuento">—</dd>
+                            <dt class="col-5 text-muted">Dirección</dt><dd class="col-7" id="detEmpDireccion">—</dd>
+                            <dt class="col-5 text-muted">Ubicación (CP)</dt><dd class="col-7" id="detEmpCP">—</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <?php
 include_once 'layout_footer.php'; 
 ?>
@@ -636,6 +703,27 @@ document.addEventListener('DOMContentLoaded', function () {
     const currentSearchTermGlobal = new URLSearchParams(window.location.search).get('buscar') || '';
 
     const btnAbrirModalAgregar = document.getElementById('btnAbrirModalAgregarEmpleado');
+
+    document.querySelectorAll('.btnVerEmpleado').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.getElementById('detEmpNombre').textContent = this.dataset.nombre;
+            document.getElementById('detEmpId').textContent = this.dataset.id;
+            document.getElementById('detEmpCurp').textContent = this.dataset.curp;
+            document.getElementById('detEmpRfc').textContent = this.dataset.rfc;
+            document.getElementById('detEmpNacimiento').textContent = this.dataset.nacimiento;
+            document.getElementById('detEmpGenero').textContent = this.dataset.genero;
+            document.getElementById('detEmpTelefono').textContent = this.dataset.telefono;
+            document.getElementById('detEmpEmail').textContent = this.dataset.email;
+            document.getElementById('detEmpContratacion').textContent = this.dataset.contratacion;
+            document.getElementById('detEmpSueldo').textContent = this.dataset.sueldo;
+            document.getElementById('detEmpDescuento').textContent = this.dataset.descuento;
+            document.getElementById('detEmpDireccion').textContent = this.dataset.direccion;
+            document.getElementById('detEmpCP').textContent = this.dataset.detallecp;
+            const badge = document.getElementById('detEmpEstadoBadge');
+            badge.textContent = this.dataset.estado;
+            badge.className = 'badge ' + (this.dataset.estado === 'Activo' ? 'bg-success' : 'bg-danger');
+        });
+    });
     if(btnAbrirModalAgregar) {
         btnAbrirModalAgregar.addEventListener('click', function() {
             if(modalEmpleadoLabel) modalEmpleadoLabel.textContent = 'Agregar Empleado';

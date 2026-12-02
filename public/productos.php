@@ -496,14 +496,12 @@ include_once 'layout_header.php';
 <div class="card">
     <div class="card-header">
         <h3 class="card-title">Listado de Productos</h3>
-        <div class="card-tools d-flex align-items-center">
-            <form method="GET" action="productos.php" class="input-group input-group-sm me-3" style="width: 250px;">
-                <input type="text" name="buscar" class="form-control float-right" placeholder="Buscar producto..." value="<?php echo htmlspecialchars($terminoBusqueda); ?>">
-                <div class="input-group-append">
-                    <button type="submit" class="btn btn-default"><i class="bi bi-search"></i></button>
-                </div>
+        <div class="card-tools d-flex flex-wrap align-items-center gap-2">
+            <form method="GET" action="productos.php" class="input-group input-group-sm" style="max-width: 260px; flex: 1 1 200px;">
+                <input type="text" name="buscar" class="form-control" placeholder="Buscar producto..." value="<?php echo htmlspecialchars($terminoBusqueda); ?>">
+                <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-search"></i></button>
             </form>
-            <div class="btn-group me-2">
+            <div class="btn-group">
                 <button type="button" class="btn btn-sm btn-outline-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="bi bi-file-earmark-arrow-down"></i> Exportar
                 </button>
@@ -513,25 +511,24 @@ include_once 'layout_header.php';
                     <li><a class="dropdown-item" href="productos.php?export=pdf_cad_desc&current_search=<?php echo urlencode($terminoBusqueda); ?>"><i class="bi bi-filetype-pdf"></i> PDF (Caducados/Descontinuados)</a></li>
                 </ul>
             </div>
-            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalProducto" id="btnAbrirModalAgregarProducto">
+            <button type="button" class="btn btn-primary btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#modalProducto" id="btnAbrirModalAgregarProducto">
                 <i class="bi bi-plus-lg"></i> Agregar Producto
             </button>
         </div>
     </div>
-    <div class="card-body table-responsive p-0" style="max-height: 600px;"> <table id="tablaProductos" class="table table-hover table-striped table-head-fixed text-nowrap">
+    <div class="card-body table-responsive p-0" style="max-height: 600px;">
+        <table id="tablaProductos" class="table table-hover table-striped table-head-fixed">
             <thead>
                 <tr>
-                    <th class="text-center" style="width: 5%;">ID</th>
-                    <th style="width: 15%;">Nombre</th>
-                    <th style="width: 12%;">Categoría</th>
-                    <th style="min-width: 200px; white-space: normal; word-break: break-all;">Descripción</th> <th class="text-end" style="width: 7%;">P.Men.</th>
-                    <th class="text-end" style="width: 8%;">P.M.May.</th>
-                    <th class="text-end" style="width: 7%;">P.May.</th>
-                    <th class="text-end" style="width: 7%;">P.Com.</th>
-                    <th class="text-center" style="width: 5%;">Stock</th>
-                    <th class="text-center" style="width: 8%;">Caducidad</th>
-                    <th class="text-center" style="width: 8%;">Estado</th>
-                    <th class="text-center" style="width: 10%;">Acciones</th>
+                    <th class="text-center">ID</th>
+                    <th>Nombre</th>
+                    <th>Categoría</th>
+                    <th class="text-end">P. Menudeo</th>
+                    <th class="text-end">P. Compra</th>
+                    <th class="text-center">Stock</th>
+                    <th class="text-center">Caducidad</th>
+                    <th class="text-center">Estado</th>
+                    <th class="text-center">Acciones</th>
                 </tr>
             </thead>
             <tbody>
@@ -543,12 +540,7 @@ include_once 'layout_header.php';
                             <td class="text-center"><?php echo htmlspecialchars($producto['idProducto']); ?></td>
                             <td><?php echo htmlspecialchars($producto['Nombre']); ?></td>
                             <td><?php echo htmlspecialchars($producto['Categoria']); ?></td>
-                            <td style="white-space: normal; word-break: break-all;" title="<?php echo htmlspecialchars($producto['Descripcion']); ?>">
-                                <?php echo htmlspecialchars(substr($producto['Descripcion'], 0, 70) . (strlen($producto['Descripcion']) > 70 ? '...' : '')); ?>
-                            </td>
                             <td class="text-end">$<?php echo htmlspecialchars(number_format((float)$producto['PrecioMenudeo'], 2)); ?></td>
-                            <td class="text-end">$<?php echo htmlspecialchars(number_format((float)$producto['PrecioMedioMayoreo'], 2)); ?></td>
-                            <td class="text-end">$<?php echo htmlspecialchars(number_format((float)$producto['PrecioMayoreo'], 2)); ?></td>
                             <td class="text-end">$<?php echo htmlspecialchars(number_format((float)$producto['PrecioCompra'], 2)); ?></td>
                             <td class="text-center"><?php echo htmlspecialchars($producto['Stock']); ?></td>
                             <td class="text-center"><?php echo ($producto['FechaCaducidad'] ? htmlspecialchars(date("d/m/y", strtotime($producto['FechaCaducidad']))) : 'N/A'); ?></td>
@@ -566,6 +558,25 @@ include_once 'layout_header.php';
                                 ?>
                             </td>
                             <td class="text-center">
+                                <button class="btn btn-outline-secondary btn-sm btnVerProducto"
+                                        title="Ver Detalles"
+                                        data-id="<?php echo htmlspecialchars($producto['idProducto']); ?>"
+                                        data-nombre="<?php echo htmlspecialchars($producto['Nombre']); ?>"
+                                        data-categoria="<?php echo htmlspecialchars($producto['Categoria']); ?>"
+                                        data-descripcion="<?php echo htmlspecialchars($producto['Descripcion']); ?>"
+                                        data-menudeo="$<?php echo htmlspecialchars(number_format((float)$producto['PrecioMenudeo'], 2)); ?>"
+                                        data-mediomayoreo="$<?php echo htmlspecialchars(number_format((float)$producto['PrecioMedioMayoreo'], 2)); ?>"
+                                        data-mayoreo="$<?php echo htmlspecialchars(number_format((float)$producto['PrecioMayoreo'], 2)); ?>"
+                                        data-compra="$<?php echo htmlspecialchars(number_format((float)$producto['PrecioCompra'], 2)); ?>"
+                                        data-stock="<?php echo htmlspecialchars($producto['Stock']); ?>"
+                                        data-caducidad="<?php echo ($producto['FechaCaducidad'] ? htmlspecialchars(date("d/m/Y", strtotime($producto['FechaCaducidad']))) : 'N/A'); ?>"
+                                        data-estado="<?php echo htmlspecialchars($producto['Estado'] ?? 'N/D'); ?>"
+                                        data-iva="<?php echo htmlspecialchars(number_format((float)$producto['PorcentajeIVA'], 2)); ?>%"
+                                        data-ieps="<?php echo htmlspecialchars(number_format((float)$producto['PorcentajeIEPS'], 2)); ?>%"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#modalDetalleProducto">
+                                    <i class="bi bi-eye"></i>
+                                </button>
                                 <button class="btn btn-info btn-sm btnEditarProducto"
                                         title="Editar Producto"
                                         data-id="<?php echo htmlspecialchars($producto['idProducto']); ?>"
@@ -701,12 +712,77 @@ include_once 'layout_header.php';
     </div>
 </div>
 
+<!-- Modal Detalle Producto -->
+<div class="modal fade" id="modalDetalleProducto" tabindex="-1" aria-labelledby="modalDetalleProductoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalDetalleProductoLabel"><i class="bi bi-box-seam me-2"></i>Detalles del Producto</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center pb-3 mb-3 border-bottom gap-2">
+                    <div>
+                        <h5 class="mb-1 fw-bold" id="detProdNombre">—</h5>
+                        <small class="text-muted">ID: <span id="detProdId">—</span> &middot; Categoría: <span id="detProdCategoria">—</span></small>
+                    </div>
+                    <span class="badge" id="detProdEstadoBadge">—</span>
+                </div>
+                <p class="text-muted small mb-3" id="detProdDescripcion">—</p>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <h6 class="text-uppercase text-muted small fw-bold mb-2">Precios</h6>
+                        <dl class="row mb-0 small">
+                            <dt class="col-6 text-muted">Menudeo</dt><dd class="col-6 fw-semibold" id="detProdMenudeo">—</dd>
+                            <dt class="col-6 text-muted">Medio Mayoreo</dt><dd class="col-6" id="detProdMedioMayoreo">—</dd>
+                            <dt class="col-6 text-muted">Mayoreo</dt><dd class="col-6" id="detProdMayoreo">—</dd>
+                            <dt class="col-6 text-muted">Compra</dt><dd class="col-6" id="detProdCompra">—</dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-uppercase text-muted small fw-bold mb-2">Inventario e Impuestos</h6>
+                        <dl class="row mb-0 small">
+                            <dt class="col-6 text-muted">Stock Actual</dt><dd class="col-6 fw-semibold" id="detProdStock">—</dd>
+                            <dt class="col-6 text-muted">Caducidad</dt><dd class="col-6" id="detProdCaducidad">—</dd>
+                            <dt class="col-6 text-muted">IVA</dt><dd class="col-6" id="detProdIva">—</dd>
+                            <dt class="col-6 text-muted">IEPS</dt><dd class="col-6" id="detProdIeps">—</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <?php
 include_once 'layout_footer.php';
 ?>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.btnVerProducto').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.getElementById('detProdNombre').textContent = this.dataset.nombre;
+            document.getElementById('detProdId').textContent = this.dataset.id;
+            document.getElementById('detProdCategoria').textContent = this.dataset.categoria;
+            document.getElementById('detProdDescripcion').textContent = this.dataset.descripcion;
+            document.getElementById('detProdMenudeo').textContent = this.dataset.menudeo;
+            document.getElementById('detProdMedioMayoreo').textContent = this.dataset.mediomayoreo;
+            document.getElementById('detProdMayoreo').textContent = this.dataset.mayoreo;
+            document.getElementById('detProdCompra').textContent = this.dataset.compra;
+            document.getElementById('detProdStock').textContent = this.dataset.stock;
+            document.getElementById('detProdCaducidad').textContent = this.dataset.caducidad;
+            document.getElementById('detProdIva').textContent = this.dataset.iva;
+            document.getElementById('detProdIeps').textContent = this.dataset.ieps;
+            const badge = document.getElementById('detProdEstadoBadge');
+            badge.textContent = this.dataset.estado;
+            const st = (this.dataset.estado || '').toLowerCase();
+            badge.className = 'badge ' + (st === 'disponible' ? 'bg-success' : st === 'agotado' ? 'bg-warning text-dark' : st === 'caducado' ? 'bg-danger' : 'bg-secondary');
+        });
+    });
     const currentPathSidebar = <?php echo json_encode($currentPage); ?>;
     const navLinksSidebar = document.querySelectorAll('.sidebar-menu .nav-link'); 
 

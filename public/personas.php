@@ -12,6 +12,8 @@ $rolUsuario = isset($_SESSION['rol']) ? htmlspecialchars($_SESSION['rol']) : 'Ro
 $imagenUsuario = isset($_SESSION['ruta_imagen_usuario']) ? htmlspecialchars($_SESSION['ruta_imagen_usuario']) : '../public/images/default-avatar.png';
 $logoEmpresaSmall = isset($_SESSION['ruta_logo_small']) ? htmlspecialchars($_SESSION['ruta_logo_small']) : '../public/images/logo.png';
 $logoEmpresaText = "Roses Market";
+$paginaTitulo = "Gestión de Personas";
+$breadcrumbActual = "Personas";
 
 $mensaje_exito = '';
 $mensaje_error = '';
@@ -226,36 +228,28 @@ include_once 'layout_header.php'; ?>
                     <div class="card">
                         <div class="card-header">
                             <h3 class="card-title">Listado de Personas</h3>
-                            <div class="card-tools">
-                                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalAgregarPersona" id="btnAbrirModalAgregar">
+                            <div class="card-tools d-flex flex-wrap align-items-center gap-2">
+                                <div class="input-group input-group-sm" style="max-width: 320px; flex: 1 1 220px;">
+                                    <input type="text" id="inputBuscarPersona" class="form-control" placeholder="Buscar persona...">
+                                    <button class="btn btn-outline-secondary" type="button" id="btnBuscarPersona"><i class="bi bi-search"></i></button>
+                                    <button class="btn btn-outline-secondary" type="button" id="btnLimpiarBusquedaPersona" title="Limpiar búsqueda"><i class="bi bi-x-lg"></i></button>
+                                </div>
+                                <button type="button" class="btn btn-primary btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#modalAgregarPersona" id="btnAbrirModalAgregar">
                                     <i class="bi bi-plus-lg"></i> Agregar Persona
                                 </button>
                             </div>
-                                        <div class="card-body">
-                    <div class="row mb-3">
-                        <div class="col-md-6">
-                            <div class="input-group">
-                                <input type="text" id="inputBuscarPersona" class="form-control" placeholder="Buscar por Nombre, Apellido, CURP, RFC, Email o Teléfono...">
-                                <button class="btn btn-outline-secondary" type="button" id="btnBuscarPersona"><i class="bi bi-search"></i> Buscar</button>
-                                <button class="btn btn-outline-warning" type="button" id="btnLimpiarBusquedaPersona"><i class="bi bi-x-lg"></i> Limpiar</button>
-                            </div>
                         </div>
-                    </div>
-                        </div>
-                        <div class="card-body">
+                        <div class="card-body p-0">
                             <div class="table-responsive">
-                                <table id="tablaPersonas" class="table table-bordered table-striped">
+                                <table id="tablaPersonas" class="table table-hover table-striped table-head-fixed">
                                     <thead>
                                         <tr>
-                                            <th>ID</th>
-                                            <th>Nombres</th>
-                                            <th>Apellidos</th>
-                                            <th>CURP</th>
+                                            <th class="text-center">ID</th>
+                                            <th>Nombre Completo</th>
                                             <th>RFC</th>
                                             <th>Email</th>
                                             <th>Teléfono</th>
-                                            <th>Dirección Completa</th>
-                                            <th>Acciones</th>
+                                            <th class="text-center">Acciones</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -276,25 +270,33 @@ include_once 'layout_header.php'; ?>
                                                 $stmt = $conn->query($sql_select_personas);
 
                                                 while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-                                                    echo "<tr>";
-                                                    echo "<td>" . htmlspecialchars($row['idPersona']) . "</td>";
-                                                    echo "<td>" . htmlspecialchars($row['Nombres']) . "</td>";
-                                                    echo "<td>" . htmlspecialchars($row['Paterno'] . ' ' . $row['Materno']) . "</td>";
-                                                    echo "<td>" . htmlspecialchars($row['CURP']) . "</td>";
+                                                    $nombreCompletoRow = trim($row['Nombres'] . ' ' . $row['Paterno'] . ' ' . $row['Materno']);
+                                                    $searchBlob = strtolower($nombreCompletoRow . ' ' . $row['CURP'] . ' ' . $row['RFC'] . ' ' . $row['Email'] . ' ' . $row['Telefono']);
+                                                    echo "<tr data-search='" . htmlspecialchars($searchBlob, ENT_QUOTES) . "'>";
+                                                    echo "<td class='text-center'>" . htmlspecialchars($row['idPersona']) . "</td>";
+                                                    echo "<td>" . htmlspecialchars($nombreCompletoRow) . "</td>";
                                                     echo "<td>" . htmlspecialchars($row['RFC']) . "</td>";
                                                     echo "<td>" . htmlspecialchars($row['Email']) . "</td>";
                                                     echo "<td>" . htmlspecialchars($row['Telefono']) . "</td>";
-                                                    
-                                                    $direccionMostrada = htmlspecialchars($row['CalleNumero']);
-                                                    if (!empty($row['DetalleCodigoPostal']) && $row['DetalleCodigoPostal'] !== 'NO EXISTE EL CODIGO POSTAL INTRODUCIDO') {
-                                                        $direccionMostrada .= "<br><small class='text-muted'>" . htmlspecialchars($row['DetalleCodigoPostal']) . "</small>";
-                                                    } else if ($row['DetalleCodigoPostal'] === 'NO EXISTE EL CODIGO POSTAL INTRODUCIDO'){
-                                                         $direccionMostrada .= "<br><small class='text-danger'>Detalles de CP no disponibles (ID CP: ".htmlspecialchars($row['idCP']).")</small>";
-                                                    }
-                                                    echo "<td>" . $direccionMostrada . "</td>";
-                                                    
-                                                    echo "<td>
+                                                    echo "<td class='text-center'>
+                                                            <button class='btn btn-outline-secondary btn-sm btnVerPersona'
+                                                                    title='Ver Detalles'
+                                                                    data-id='" . htmlspecialchars($row['idPersona']) . "'
+                                                                    data-nombre='" . htmlspecialchars($nombreCompletoRow) . "'
+                                                                    data-curp='" . htmlspecialchars($row['CURP']) . "'
+                                                                    data-rfc='" . htmlspecialchars($row['RFC']) . "'
+                                                                    data-fechanacimiento='" . (!empty($row['FechaNacimiento']) ? htmlspecialchars(date('d/m/Y', strtotime($row['FechaNacimiento']))) : 'N/D') . "'
+                                                                    data-genero='" . ($row['Genero'] === 'M' ? 'Masculino' : ($row['Genero'] === 'F' ? 'Femenino' : 'N/D')) . "'
+                                                                    data-telefono='" . htmlspecialchars($row['Telefono']) . "'
+                                                                    data-email='" . htmlspecialchars($row['Email']) . "'
+                                                                    data-direccion='" . htmlspecialchars($row['CalleNumero']) . "'
+                                                                    data-detallecp='" . htmlspecialchars($row['DetalleCodigoPostal'] ?? 'N/D') . "'
+                                                                    data-bs-toggle='modal'
+                                                                    data-bs-target='#modalDetallePersona'>
+                                                                <i class='bi bi-eye'></i>
+                                                            </button>
                                                             <button class='btn btn-info btn-sm btnEditar'
+                                                                    title='Editar Persona'
                                                                     data-id='" . htmlspecialchars($row['idPersona']) . "'
                                                                     data-nombres='" . htmlspecialchars($row['Nombres']) . "'
                                                                     data-paterno='" . htmlspecialchars($row['Paterno']) . "'
@@ -307,22 +309,22 @@ include_once 'layout_header.php'; ?>
                                                                     data-email='" . htmlspecialchars($row['Email']) . "'
                                                                     data-direccion='" . htmlspecialchars($row['CalleNumero']) . "'
                                                                     data-idcp='" . htmlspecialchars($row['idCP']) . "'
-                                                                    data-cp_text='" . htmlspecialchars(isset($row['cp']) ? $row['cp'] : '') . "' /* CP numérico, de la columna 'cp' */
+                                                                    data-cp_text='" . htmlspecialchars(isset($row['cp']) ? $row['cp'] : '') . "'
                                                                     data-cp_asentamiento_full='" . htmlspecialchars(isset($row['DetalleCodigoPostal']) ? $row['DetalleCodigoPostal'] : '') . "'
                                                                     data-bs-toggle='modal'
                                                                     data-bs-target='#modalAgregarPersona'>
                                                                 <i class='bi bi-pencil'></i>
                                                             </button>
-                                                            <button class='btn btn-danger btn-sm btnEliminar' data-id='" . htmlspecialchars($row['idPersona']) . "'><i class='bi bi-trash'></i></button>
+                                                            <button class='btn btn-danger btn-sm btnEliminar' title='Eliminar Persona' data-id='" . htmlspecialchars($row['idPersona']) . "'><i class='bi bi-trash'></i></button>
                                                           </td>";
                                                     echo "</tr>";
                                                 }
                                             } catch (PDOException $e) {
                                                 error_log("Error al cargar personas en tabla: " . $e->getMessage() . " | SQL: " . (isset($sql_select_personas) ? $sql_select_personas : "No disponible"));
-                                                echo "<tr><td colspan='9' class='text-center text-danger'>Error al cargar personas. Consulte al administrador. (Detalle del error en los logs del servidor: " . htmlspecialchars($e->getCode()) . ")</td></tr>";
+                                                echo "<tr><td colspan='6' class='text-center text-danger'>Error al cargar personas. Consulte al administrador. (Detalle del error en los logs del servidor: " . htmlspecialchars($e->getCode()) . ")</td></tr>";
                                             }
                                         } else if (empty($mensaje_error_db)) {
-                                            echo "<tr><td colspan='9' class='text-center text-danger'>No se pudo conectar a la base de datos para cargar las personas.</td></tr>";
+                                            echo "<tr><td colspan='6' class='text-center text-danger'>No se pudo conectar a la base de datos para cargar las personas.</td></tr>";
                                         }
                                         ?>
                                     </tbody>
@@ -428,16 +430,52 @@ include_once 'layout_header.php'; ?>
                         </form>
                     </div>
                 </div>
-                <?php
-include_once 'layout_footer.php'; 
-?>
             </div>
         </div>
 
-    </div> <script src="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.10.1/browser/overlayscrollbars.browser.es6.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.min.js"></script>
-    <script src="../public/templates/AdminLTE-4.0.0-beta3/dist/js/adminlte.js"></script>
+<!-- Modal Detalle Persona -->
+<div class="modal fade" id="modalDetallePersona" tabindex="-1" aria-labelledby="modalDetallePersonaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalDetallePersonaLabel"><i class="bi bi-person-vcard me-2"></i>Detalles de Persona</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="pb-3 mb-3 border-bottom">
+                    <h5 class="mb-1 fw-bold" id="detPerNombre">—</h5>
+                    <small class="text-muted">ID Persona: <span id="detPerId">—</span></small>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <h6 class="text-uppercase text-muted small fw-bold mb-2">Identificación</h6>
+                        <dl class="row mb-0 small">
+                            <dt class="col-5 text-muted">CURP</dt><dd class="col-7" id="detPerCurp">—</dd>
+                            <dt class="col-5 text-muted">RFC</dt><dd class="col-7" id="detPerRfc">—</dd>
+                            <dt class="col-5 text-muted">Nacimiento</dt><dd class="col-7" id="detPerNacimiento">—</dd>
+                            <dt class="col-5 text-muted">Género</dt><dd class="col-7" id="detPerGenero">—</dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-uppercase text-muted small fw-bold mb-2">Contacto y Domicilio</h6>
+                        <dl class="row mb-0 small">
+                            <dt class="col-5 text-muted">Teléfono</dt><dd class="col-7" id="detPerTelefono">—</dd>
+                            <dt class="col-5 text-muted">Email</dt><dd class="col-7" id="detPerEmail">—</dd>
+                            <dt class="col-5 text-muted">Dirección</dt><dd class="col-7" id="detPerDireccion">—</dd>
+                            <dt class="col-5 text-muted">Código Postal</dt><dd class="col-7" id="detPerCP">—</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+<?php
+include_once 'layout_footer.php'; 
+?>
     <script>
     document.addEventListener('DOMContentLoaded', function () {
         const sidebarWrapper = document.querySelector('.sidebar-wrapper');
@@ -666,6 +704,21 @@ include_once 'layout_footer.php';
 
 
 
+    document.querySelectorAll('.btnVerPersona').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.getElementById('detPerNombre').textContent = this.dataset.nombre;
+            document.getElementById('detPerId').textContent = this.dataset.id;
+            document.getElementById('detPerCurp').textContent = this.dataset.curp;
+            document.getElementById('detPerRfc').textContent = this.dataset.rfc;
+            document.getElementById('detPerNacimiento').textContent = this.dataset.fechanacimiento;
+            document.getElementById('detPerGenero').textContent = this.dataset.genero;
+            document.getElementById('detPerTelefono').textContent = this.dataset.telefono;
+            document.getElementById('detPerEmail').textContent = this.dataset.email;
+            document.getElementById('detPerDireccion').textContent = this.dataset.direccion;
+            document.getElementById('detPerCP').textContent = this.dataset.detallecp;
+        });
+    });
+
     const inputBuscarPersona = document.getElementById('inputBuscarPersona');
     const btnBuscarPersona = document.getElementById('btnBuscarPersona');
     const btnLimpiarBusquedaPersona = document.getElementById('btnLimpiarBusquedaPersona');
@@ -677,28 +730,8 @@ include_once 'layout_footer.php';
 
         for (let i = 0; i < filas.length; i++) {
             const fila = filas[i];
-            const celdas = fila.getElementsByTagName('td');
-            let encontrado = false;
-
-            if (celdas.length > 0) { // Asegurar que hay celdas
-                // Columnas a buscar: Nombres (1), Apellidos (2), CURP (3), RFC (4), Email (5), Teléfono (6)
-                const textoNombres = celdas[1] ? celdas[1].textContent.toLowerCase() : '';
-                const textoApellidos = celdas[2] ? celdas[2].textContent.toLowerCase() : '';
-                const textoCURP = celdas[3] ? celdas[3].textContent.toLowerCase() : '';
-                const textoRFC = celdas[4] ? celdas[4].textContent.toLowerCase() : '';
-                const textoEmail = celdas[5] ? celdas[5].textContent.toLowerCase() : '';
-                const textoTelefono = celdas[6] ? celdas[6].textContent.toLowerCase() : '';
-
-                if (textoNombres.includes(terminoBusqueda) ||
-                    textoApellidos.includes(terminoBusqueda) ||
-                    textoCURP.includes(terminoBusqueda) ||
-                    textoRFC.includes(terminoBusqueda) ||
-                    textoEmail.includes(terminoBusqueda) ||
-                    textoTelefono.includes(terminoBusqueda)) {
-                    encontrado = true;
-                }
-            }
-            fila.style.display = encontrado ? '' : 'none';
+            const blob = (fila.dataset.search || fila.textContent || '').toLowerCase();
+            fila.style.display = blob.includes(terminoBusqueda) ? '' : 'none';
         }
     }
 

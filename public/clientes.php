@@ -348,17 +348,24 @@ if (isset($conn) && $conn && empty($mensaje_error_db)) {
         if ($listaPersonasNoClientes === false) $listaPersonasNoClientes = [];
 
 
-        $sqlClientes = "SELECT * FROM vw_Clientes";
+        $sqlClientes = "SELECT c.idCliente, c.idPersona,
+                               CONCAT(p.Nombres, ' ', p.Paterno, ' ', ISNULL(p.Materno, '')) AS NombreCompletoPersona,
+                               c.TipoCliente, c.LimiteCredito, c.CreditoDisponible, c.FechaRegistro,
+                               p.RFC, p.Email, p.Telefono, p.Direccion, dbo.f_detalleCP(p.idCP) AS DetalleCP
+                        FROM Clientes c
+                        INNER JOIN Personas p ON c.idPersona = p.idPersona";
         $paramsClientes = [];
         if (!empty($terminoBusqueda)) {
             $likeTerminoBusqueda = '%' . $terminoBusqueda . '%';
-            $sqlClientes .= " INNER JOIN Personas p ON c.idPersona = p.idPersona WHERE p.Nombres LIKE :search_term";
+            $sqlClientes .= " WHERE (p.Nombres LIKE :search_term OR p.Paterno LIKE :search_paterno OR p.RFC LIKE :search_rfc";
             if (is_numeric($terminoBusqueda)) {
                  $sqlClientes .= " OR c.idCliente = :id_cliente_search";
                  $paramsClientes[':id_cliente_search'] = (int)$terminoBusqueda;
             }
             $sqlClientes .= ")";
             $paramsClientes[':search_term'] = $likeTerminoBusqueda;
+            $paramsClientes[':search_paterno'] = $likeTerminoBusqueda;
+            $paramsClientes[':search_rfc'] = $likeTerminoBusqueda;
         }
         $sqlClientes .= " ORDER BY NombreCompletoPersona ASC";
 
@@ -399,14 +406,12 @@ include_once 'layout_header.php';
 <div class="card">
     <div class="card-header">
         <h3 class="card-title">Listado de Clientes</h3>
-        <div class="card-tools d-flex align-items-center">
-             <form method="GET" action="clientes.php" class="input-group input-group-sm me-3" style="width: 250px;">
-                <input type="text" name="buscar" class="form-control float-right" placeholder="Buscar cliente..." value="<?php echo htmlspecialchars($terminoBusqueda); ?>">
-                <div class="input-group-append">
-                    <button type="submit" class="btn btn-default"><i class="bi bi-search"></i></button>
-                </div>
+        <div class="card-tools d-flex flex-wrap align-items-center gap-2">
+             <form method="GET" action="clientes.php" class="input-group input-group-sm" style="max-width: 260px; flex: 1 1 200px;">
+                <input type="text" name="buscar" class="form-control" placeholder="Buscar cliente..." value="<?php echo htmlspecialchars($terminoBusqueda); ?>">
+                <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-search"></i></button>
             </form>
-            <div class="btn-group me-2">
+            <div class="btn-group">
                 <button type="button" class="btn btn-sm btn-outline-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="bi bi-file-earmark-arrow-down"></i> Exportar
                 </button>
@@ -415,13 +420,13 @@ include_once 'layout_header.php';
                     <li><a class="dropdown-item" href="clientes.php?export=pdf&current_search=<?php echo urlencode($terminoBusqueda); ?>"><i class="bi bi-filetype-pdf"></i> PDF</a></li>
                 </ul>
             </div>
-            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalCliente" id="btnAbrirModalAgregarCliente">
+            <button type="button" class="btn btn-primary btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#modalCliente" id="btnAbrirModalAgregarCliente">
                 <i class="bi bi-person-plus-fill"></i> Agregar Cliente
             </button>
         </div>
     </div>
     <div class="card-body table-responsive p-0" style="max-height: 70vh;">
-        <table id="tablaClientes" class="table table-hover table-striped table-head-fixed text-nowrap">
+        <table id="tablaClientes" class="table table-hover table-striped table-head-fixed">
             <thead>
                 <tr>
                     <th class="text-center" style="width: 5%;">ID Cliente</th>
@@ -430,7 +435,7 @@ include_once 'layout_header.php';
                     <th style="width: 12%;" class="text-end">Límite Crédito</th>
                     <th style="width: 12%;" class="text-end">Crédito Disp.</th>
                     <th style="width: 16%;" class="text-center">Fecha Registro</th>
-                    <th class="text-center" style="width: 10%;">Acciones</th>
+                    <th class="text-center" style="width: 14%; white-space: nowrap;">Acciones</th>
                 </tr>
             </thead>
             <tbody>
@@ -444,6 +449,22 @@ include_once 'layout_header.php';
                             <td class="text-end">$<?php echo htmlspecialchars(number_format((float)$cli['CreditoDisponible'], 2)); ?></td>
                             <td class="text-center"><?php echo htmlspecialchars(date("d/m/Y", strtotime($cli['FechaRegistro']))); ?></td>
                             <td class="text-center">
+                                <button class="btn btn-outline-secondary btn-sm btnVerCliente"
+                                        title="Ver Detalles"
+                                        data-idcliente="<?php echo htmlspecialchars($cli['idCliente']); ?>"
+                                        data-nombre="<?php echo htmlspecialchars($cli['NombreCompletoPersona']); ?>"
+                                        data-tipo="<?php echo htmlspecialchars($cli['TipoCliente']); ?>"
+                                        data-limite="$<?php echo htmlspecialchars(number_format((float)$cli['LimiteCredito'], 2)); ?>"
+                                        data-disponible="$<?php echo htmlspecialchars(number_format((float)$cli['CreditoDisponible'], 2)); ?>"
+                                        data-registro="<?php echo htmlspecialchars(date('d/m/Y', strtotime($cli['FechaRegistro']))); ?>"
+                                        data-rfc="<?php echo htmlspecialchars($cli['RFC'] ?? 'N/D'); ?>"
+                                        data-email="<?php echo htmlspecialchars($cli['Email'] ?? 'N/D'); ?>"
+                                        data-telefono="<?php echo htmlspecialchars($cli['Telefono'] ?? 'N/D'); ?>"
+                                        data-direccion="<?php echo htmlspecialchars($cli['Direccion'] ?? 'N/D'); ?>"
+                                        data-detallecp="<?php echo htmlspecialchars($cli['DetalleCP'] ?? 'N/D'); ?>"
+                                        data-bs-toggle="modal" data-bs-target="#modalDetalleCliente">
+                                    <i class="bi bi-eye"></i>
+                                </button>
                                 <button class="btn btn-info btn-sm btnEditarCliente"
                                         title="Editar Cliente"
                                         data-idcliente="<?php echo htmlspecialchars($cli['idCliente']); ?>"
@@ -540,32 +561,70 @@ include_once 'layout_header.php';
     </div>
 </div>
 
+<!-- Modal Detalle Cliente -->
+<div class="modal fade" id="modalDetalleCliente" tabindex="-1" aria-labelledby="modalDetalleClienteLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalDetalleClienteLabel"><i class="bi bi-person-lines-fill me-2"></i>Detalles del Cliente</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center pb-3 mb-3 border-bottom gap-2">
+                    <div>
+                        <h5 class="mb-1 fw-bold" id="detCliNombre">—</h5>
+                        <small class="text-muted">ID Cliente: <span id="detCliId">—</span></small>
+                    </div>
+                    <span class="badge bg-primary" id="detCliTipo">—</span>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <h6 class="text-uppercase text-muted small fw-bold mb-2">Crédito y Registro</h6>
+                        <dl class="row mb-0 small">
+                            <dt class="col-6 text-muted">Límite de Crédito</dt><dd class="col-6 fw-semibold" id="detCliLimite">—</dd>
+                            <dt class="col-6 text-muted">Crédito Disponible</dt><dd class="col-6 fw-semibold text-success" id="detCliDisponible">—</dd>
+                            <dt class="col-6 text-muted">Fecha de Registro</dt><dd class="col-6" id="detCliRegistro">—</dd>
+                            <dt class="col-6 text-muted">RFC</dt><dd class="col-6" id="detCliRfc">—</dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-uppercase text-muted small fw-bold mb-2">Contacto y Domicilio</h6>
+                        <dl class="row mb-0 small">
+                            <dt class="col-4 text-muted">Teléfono</dt><dd class="col-8" id="detCliTelefono">—</dd>
+                            <dt class="col-4 text-muted">Email</dt><dd class="col-8" id="detCliEmail">—</dd>
+                            <dt class="col-4 text-muted">Dirección</dt><dd class="col-8" id="detCliDireccion">—</dd>
+                            <dt class="col-4 text-muted">Ubicación</dt><dd class="col-8" id="detCliCP">—</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <?php
 include_once 'layout_footer.php';
 ?>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const currentPathSidebar = <?php echo json_encode($currentPage); ?>;
-    const navLinksSidebar = document.querySelectorAll('.sidebar-menu .nav-link');
-    navLinksSidebar.forEach(link => {
-        link.classList.remove('active');
-        const parentNavItem = link.closest('.nav-item');
-        if (parentNavItem) parentNavItem.classList.remove('menu-open');
-        
-        const linkHref = link.getAttribute('href');
-        if (linkHref) {
-            const linkPath = linkHref.split("/").pop().split("?")[0];
-            if (linkPath === currentPathSidebar) {
-                link.classList.add('active');
-                let el = link.closest('.nav-item.has-treeview');
-                if(el) {
-                    el.classList.add('menu-open');
-                    const parentNavLinkInTree = el.querySelector(':scope > .nav-link');
-                    if (parentNavLinkInTree) parentNavLinkInTree.classList.add('active');
-                }
-            }
-        }
+    document.querySelectorAll('.btnVerCliente').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.getElementById('detCliNombre').textContent = this.dataset.nombre;
+            document.getElementById('detCliId').textContent = this.dataset.idcliente;
+            document.getElementById('detCliTipo').textContent = this.dataset.tipo;
+            document.getElementById('detCliLimite').textContent = this.dataset.limite;
+            document.getElementById('detCliDisponible').textContent = this.dataset.disponible;
+            document.getElementById('detCliRegistro').textContent = this.dataset.registro;
+            document.getElementById('detCliRfc').textContent = this.dataset.rfc;
+            document.getElementById('detCliTelefono').textContent = this.dataset.telefono;
+            document.getElementById('detCliEmail').textContent = this.dataset.email;
+            document.getElementById('detCliDireccion').textContent = this.dataset.direccion;
+            document.getElementById('detCliCP').textContent = this.dataset.detallecp;
+        });
     });
 
     const modalClienteEl = document.getElementById('modalCliente');

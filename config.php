@@ -41,7 +41,7 @@ try {
     if (!empty($db_port)) {
         $dsn .= "," . $db_port;
     }
-    $dsn .= ";Database=" . $db_name;
+    $dsn .= ";Database=" . $db_name . ";TrustServerCertificate=yes";
 
     $conn = new PDO(
         $dsn,
